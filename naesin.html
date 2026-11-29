@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uniON · 내신 등급 변환</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="naesin">
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="uniON 처음 화면">uni<b>ON</b></a>
+    <nav class="tabs" aria-label="메뉴">
+      <a href="jungsi.html">2027 정시 환산</a>
+      <a href="mock.html">1·2학년 모의지원</a>
+      <a href="naesin.html" aria-current="page">내신 등급 변환</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap home">
+  <section class="hero">
+    <span class="entry-tag">개발 중</span>
+    <h1>내신 등급 변환</h1>
+    <p class="hero-sub">2028학년도 대입(2025 고1부터)의 5등급제 내신을 9등급제 기준으로 바꿔 보는 계산기를 준비하고 있습니다.</p>
+  </section>
+
+  <section class="card about">
+    <h2>준비 중인 기능</h2>
+    <ul>
+      <li><b>간단 변환</b>: 과목별 석차등급(5등급)과 학점만 넣으면, 9등급제로 어느 구간에 해당하는지 보여 줍니다. 5등급 1등급(상위 10%)은 9등급으로 1등급 또는 2등급 앞부분이라, 한 값이 아니라 구간으로 나옵니다.</li>
+      <li><b>상세 변환</b>: 성취도(A~E)와 성취도별 분포비율, 원점수·과목평균을 더 넣으면 구간을 좁혀 줍니다.</li>
+      <li><b>대학별 교과 환산</b>: 2028학년도 대입전형 시행계획의 대학별 교과전형 계산 방식(반영 교과, 등급별 점수, 성취도 반영)으로 환산점수를 계산합니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>등급 구간 비교</h2>
+    <div class="table-wrap">
+    <table class="grade-map">
+      <thead><tr><th>5등급제</th><th>누적 비율</th><th>9등급제로 보면</th></tr></thead>
+      <tbody>
+        <tr><td>1등급</td><td>상위 10%</td><td>1등급 ~ 2등급</td></tr>
+        <tr><td>2등급</td><td>상위 34%</td><td>2등급 ~ 4등급</td></tr>
+        <tr><td>3등급</td><td>상위 66%</td><td>4등급 ~ 6등급</td></tr>
+        <tr><td>4등급</td><td>상위 90%</td><td>6등급 ~ 8등급</td></tr>
+        <tr><td>5등급</td><td>상위 100%</td><td>8등급 ~ 9등급</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="hint">9등급제 누적 비율: 1등급 4%, 2등급 11%, 3등급 23%, 4등급 40%, 5등급 60%, 6등급 77%, 7등급 89%, 8등급 96%.</p>
+  </section>
+</main>
+
+<footer class="wrap foot credit">
+  <p class="maker">제작 <b>임형택</b>(용산고등학교) · 문의 및 의견 제안 ✉️ <a href="mailto:eq8113@sen.go.kr">eq8113@sen.go.kr</a> · 📷 <a href="https://instagram.com/taek_earth" target="_blank" rel="noopener noreferrer">@taek_earth</a></p>
+  <p class="copy">© 2026 임형택. All rights reserved.</p>
+</footer>
+</body>
+</html>
