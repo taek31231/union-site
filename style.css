@@ -155,6 +155,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .hero-brand { font-size: 56px; font-weight: 500; letter-spacing: -0.03em; margin: 0; line-height: 1.1; }
 .hero h1 { font-size: 22px; margin-top: 12px; }
 .hero-sub { color: var(--sub); margin: 8px auto 0; max-width: 520px; }
+.hero-credit { color: var(--sub); font-size: 13px; margin: 6px auto 0; }
+.hero-credit a, .credit a { color: inherit; text-decoration: underline; }
 .entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .entry-card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--ink); text-decoration: none; transition: border-color .15s, transform .15s; }
 .entry-card:hover { border-color: var(--accent); transform: translateY(-2px); }
