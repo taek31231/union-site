@@ -579,10 +579,10 @@
 
   // 공개 컷과 우리 척도의 차이(연도·변환표준점수): 같은 대학·같은 환산방식 학과들의 (프로필 점수 − 공개 컷) 중앙값
   const CAL = new Map();
-  function calibOffset(unit, univ, ctx, off) {
-    const list = univ.ipCal && univ.ipCal[unit.sc];
+  function calibOffset(unit, univ, ctx, off, year) {
+    const list = univ.ipCal && univ.ipCal[unit.sc] && univ.ipCal[unit.sc][year];
     if (!list || list.length < 5) return null;
-    const key = `${univ.name}|${unit.sc}|${ctx.mode}|${off.k.toFixed(1)}|${off.m.toFixed(1)}`;
+    const key = `${univ.name}|${unit.sc}|${year}|${ctx.mode}|${off.k.toFixed(1)}|${off.m.toFixed(1)}`;
     if (CAL.has(key)) return CAL.get(key);
     const ds = [];
     for (const x of list) { const R = profileScore(x.p70, x, univ, ctx, off); if (R !== null) ds.push(R - x.conv70); }
@@ -623,9 +623,14 @@
     let pr = row.p70;
     // 탐구 1과목만 반영하는 모집단위는 탐2가 비어 있으므로 탐1과 같게 둔다
     if (pr && num(pr.t2) === null && num(pr.t1) !== null) pr = Object.assign({}, pr, { t2: pr.t1 });
+    // 국어·수학 중 하나만 반영해 한쪽이 비어 있으면 나머지 영역 평균으로 채운다(반영하지 않는 영역이라 점수엔 영향 거의 없음)
+    if (pr && num(pr.t1) !== null && (num(pr.k) === null) !== (num(pr.m) === null)) {
+      const have = num(pr.k) !== null ? pr.k : pr.m, fill = (have + (pr.t1 + pr.t2) / 2) / 2;
+      pr = Object.assign({}, pr, num(pr.k) === null ? { k: fill } : { m: fill });
+    }
     const full = pr && [pr.k, pr.m, pr.t1, pr.t2].every((x) => num(x) !== null);
     // 척도가 같은 대학: 공개 컷 + 보정값 (70% 학생 한 명의 과목 성적은 잡음이 커서 수준 맞추기에만 쓴다)
-    const cal = row.calib && num(row.conv70) !== null ? calibOffset(unit, univ, ctx, off) : null;
+    const cal = num(row.conv70) !== null && (row.calib || sameTotal(row, unit, univ, ctx)) ? calibOffset(unit, univ, ctx, off, row.year) : null;
     if (cal !== null) return lineAt(row.conv70 + cal, unit, univ, ctx, off);
     if (full) {
       const r = ipProfile(pr, unit, univ, ctx, off);
@@ -634,7 +639,16 @@
       return { R: r.score, scale: sc.scale };
     }
     if (num(row.conv70) !== null && row.sameScale) return lineAt(row.conv70, unit, univ, ctx, off);
+    // 국수탐 평균 백분위만 공개된 경우: 그 백분위의 균형 잡힌 학생을 합격선으로
+    if (num(row.pavg70) !== null) return repScore(unit, univ, Math.round(Math.min(100, row.pavg70) * 10) / 10, ctx, off);
     return null;
+  }
+
+  // 공개 환산 만점이 우리 계산 만점과 같으면(±1.5%) 같은 척도로 본다
+  function sameTotal(row, unit, univ, ctx) {
+    if (!num(row.total)) return false;
+    const pf = perfectScore(unit, univ, ctx.exam);
+    return !!pf && Math.abs(row.total - pf) / pf < 0.015;
   }
 
   // 환산점수 R인 합격선: 그 점수를 내는 평균 백분위를 찾아 판정 폭(scale)을 구한다
@@ -648,6 +662,20 @@
     }
   }
 
+  function ipVerdict(unit, univ, ctx, off, M) {
+    const byYear = new Map(), detail = [];
+    for (const row of unit.ip || []) {
+      const L = ipLine(row, unit, univ, ctx, off);
+      if (!L) continue;
+      const y = byYear.get(row.year) || { w: 0, u: 0 };
+      y.w += 1; y.u += (M - L.R) / L.scale; byYear.set(row.year, y);
+      detail.push({ year: row.year, R: L.R, M, d: M - L.R, label: "70%컷" });
+    }
+    let wsum = 0, usum = 0;
+    for (const [year, y] of byYear) { const yw = YEAR_W[year] || 0.2; wsum += yw; usum += yw * (y.u / y.w); }
+    return wsum ? { U: usum / wsum, detail } : null;
+  }
+
   function verdict(student, unit, univ, ctx) {
     const cuts = unit && unit.ct;
     if (unit && unit.nb && ctx && ctx.tables) {
@@ -658,7 +686,13 @@
         k: num(k.std) !== null && num(k.pct) !== null ? k.std - lerp(T.korean, k.pct) : 0,
         m: num(mm.std) !== null && num(mm.pct) !== null ? mm.std - lerp(T.math, mm.pct) : 0,
       };
-      return verdictNubaek(student, unit, univ, ctx, mine.score, off);
+      const nbv = verdictNubaek(student, unit, univ, ctx, mine.score, off);
+      // 대학 공개 입결(70% 컷)이 있으면 누백 예상선과 반씩 섞는다(로짓 평균)
+      const ipv = ipVerdict(unit, univ, ctx, off, mine.score);
+      if (!nbv || !ipv) return nbv;
+      const L = 0.5 * Math.log(nbv.prob / (1 - nbv.prob)) + 0.5 * (ipv.U + 0.62);
+      const prob = 1 / (1 + Math.exp(-L));
+      return { prob, tier: TIERS.find((t) => prob >= t.min).name, M: mine.score, detail: nbv.detail.concat(ipv.detail) };
     }
     if ((!cuts || !cuts.length) && !(unit && unit.ip && unit.ip.length)) return null;
     if (!ctx || !ctx.tables) return null;
