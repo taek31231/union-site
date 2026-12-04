@@ -218,3 +218,71 @@ fieldset.area.three3 { grid-template-columns: repeat(3, 1fr); }
 .grade-map { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
 .grade-map th, .grade-map td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: center; }
 .grade-map th { color: var(--sub); font-weight: 600; }
+
+/* ---------- 내신 등급 변환 (naesin.html) ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hero.slim { padding: 32px 0 8px; }
+.hero.slim h1 { font-size: 26px; margin-top: 10px; }
+.naesin h3 { font-size: 15px; margin: 20px 0 8px; }
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.qf { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.qf span { grid-column: 1 / -1; font-weight: 700; font-size: 14px; }
+.naesin input, .naesin select { font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; width: 100%; }
+.naesin input[type="search"] { padding: 10px 12px; }
+.sem-tabs { margin-bottom: 8px; }
+.sem-tabs small { opacity: .75; }
+table.subj { width: 100%; border-collapse: collapse; min-width: 520px; }
+table.subj th { font-size: 13px; color: var(--sub); font-weight: 600; text-align: left; padding: 4px; }
+table.subj td { padding: 3px 4px; }
+table.subj td:nth-child(3) { width: 64px; } table.subj td:nth-child(4), table.subj td:nth-child(5) { width: 78px; } table.subj td:nth-child(1) { width: 92px; }
+table.subj .empty { color: var(--sub); font-size: 14px; padding: 12px 4px; }
+.x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--sub); cursor: pointer; padding: 4px 8px; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.btn.small { font-size: 13px; padding: 6px 10px; margin-top: 8px; }
+.naesin .stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.naesin .stats .stat { display: flex; flex-direction: column; gap: 2px; }
+.naesin .stats .stat-l { font-size: 13px; color: var(--sub); }
+.naesin .stats .stat-s { font-size: 12px; }
+.naesin .stats .muted b { color: var(--sub); font-size: 20px; }
+.mine { margin-top: 12px; }
+.univ-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 320px; overflow-y: auto; }
+.univ-list .chip.jo { border-style: dashed; }
+.u-sum { margin: 0 0 4px; font-size: 14px; }
+table.jh { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+table.jh th { text-align: left; color: var(--sub); font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--line); padding: 6px; }
+table.jh td { border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+table.jh td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.jh small.sub { display: block; color: var(--sub); font-size: 12px; }
+table.jh .none { color: var(--sub); }
+.ty { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 7px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
+.ty-종합 { background: #e9f6ee; color: #1a7f4b; } .ty-논술 { background: #fdf0e3; color: #9a5b00; } .ty-실기 { background: #f3ecfb; color: #6b3fa0; } .ty-기타 { background: var(--line); color: var(--sub); }
+@media (prefers-color-scheme: dark) { .ty-종합 { background: #15291e; color: #7fd4a0; } .ty-논술 { background: #2b2316; color: #f0b458; } .ty-실기 { background: #241a33; color: #c3a3f0; } }
+.calc { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
+.calc-h { display: flex; flex-direction: column; gap: 2px; }
+.calc .hint { margin: 6px 0 0; }
+.todo { margin-top: 14px; font-size: 13px; color: var(--sub); }
+.todo summary { cursor: pointer; }
+#result { scroll-margin-top: 68px; }
+.naesin .card > h2 { font-size: 16px; margin-bottom: 4px; }
+.naesin .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+@media (max-width: 640px) {
+  table.jh { min-width: 0; }
+  table.jh thead { display: none; }
+  table.jh, table.jh tbody, table.jh tr, table.jh td { display: block; }
+  table.jh tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  table.jh td { border: 0; padding: 2px 0; display: flex; gap: 8px; }
+  table.jh td:first-child { display: block; }
+  table.jh td[data-l]::before { content: attr(data-l); flex: 0 0 60px; color: var(--sub); font-size: 12px; padding-top: 2px; }
+}
+.table-wrap { position: relative; }
+@media (max-width: 640px) {
+  table.subj { min-width: 0; table-layout: fixed; }
+  table.subj th, table.subj td { padding: 2px; font-size: 12px; }
+  table.subj td:nth-child(1), table.subj th:nth-child(1) { width: 66px; }
+  table.subj td:nth-child(3), table.subj th:nth-child(3) { width: 42px; }
+  table.subj td:nth-child(4), table.subj th:nth-child(4) { width: 50px; }
+  table.subj td:nth-child(5), table.subj th:nth-child(5) { width: 46px; }
+  table.subj td:nth-child(6), table.subj th:nth-child(6) { width: 26px; }
+  table.subj input, table.subj select { font-size: 14px; padding: 5px 3px; }
+  .x { padding: 4px 2px; }
+}

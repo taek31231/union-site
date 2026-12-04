@@ -18,43 +18,78 @@
   </div>
 </header>
 
-<main class="wrap home">
-  <section class="hero">
-    <span class="entry-tag">개발 중</span>
+<main class="wrap naesin">
+  <section class="hero slim">
+    <span class="entry-tag">2028 수시 · 베타</span>
     <h1>내신 등급 변환</h1>
-    <p class="hero-sub">2028학년도 대입(2025 고1부터)의 5등급제 내신을 9등급제 기준으로 바꿔 보는 계산기를 준비하고 있습니다.</p>
+    <p class="hero-sub">5등급제 내신을 넣고 대학을 고르면, 그 대학 수시 전형과 교과 반영 방식으로 계산한 등급과 9등급제 환산값을 보여 줍니다.</p>
   </section>
 
-  <section class="card about">
-    <h2>준비 중인 기능</h2>
-    <ul>
-      <li><b>간단 변환</b>: 과목별 석차등급(5등급)과 학점만 넣으면, 9등급제로 어느 구간에 해당하는지 보여 줍니다. 5등급 1등급(상위 10%)은 9등급으로 1등급 또는 2등급 앞부분이라, 한 값이 아니라 구간으로 나옵니다.</li>
-      <li><b>상세 변환</b>: 성취도(A~E)와 성취도별 분포비율, 원점수·과목평균을 더 넣으면 구간을 좁혀 줍니다.</li>
-      <li><b>대학별 교과 환산</b>: 2028학년도 대입전형 시행계획의 대학별 교과전형 계산 방식(반영 교과, 등급별 점수, 성취도 반영)으로 환산점수를 계산합니다.</li>
-    </ul>
+  <section class="card" id="input-card" aria-labelledby="in-h">
+    <div class="card-head">
+      <h2 id="in-h">내 내신 입력</h2>
+      <div class="chips" role="group" aria-label="입력 방식">
+        <button class="chip" type="button" data-mode="quick" aria-pressed="true">간단 입력</button>
+        <button class="chip" type="button" data-mode="detail" aria-pressed="false">과목별 입력</button>
+      </div>
+    </div>
+
+    <div id="quick" class="quick">
+      <p class="hint">교과별 평균 석차등급(5등급제, 소수 가능)과 들은 학점을 넣으세요. 모르는 교과는 비워 두면 빠집니다.</p>
+      <div class="quick-grid" id="quick-grid"></div>
+    </div>
+
+    <div id="detail" hidden>
+      <div class="chips sem-tabs" role="tablist" aria-label="학기" id="sem-tabs"></div>
+      <div class="table-wrap">
+        <table class="subj">
+          <thead><tr><th>교과</th><th>과목</th><th>학점</th><th>등급</th><th>성취도</th><th><span class="sr">삭제</span></th></tr></thead>
+          <tbody id="subj-body"></tbody>
+        </table>
+      </div>
+      <div class="row-btns">
+        <button class="btn ghost" type="button" id="add-row">+ 과목 추가</button>
+        <button class="btn ghost" type="button" id="preset">이 학기 기본 과목 채우기</button>
+        <button class="btn ghost" type="button" id="clear-sem">이 학기 비우기</button>
+      </div>
+      <p class="hint">석차등급이 없는 과목(사회·과학 융합선택, 체육·예술 등)은 등급을 '–'로 두세요. 대부분 대학은 교과 등급 계산에서 뺍니다.</p>
+    </div>
+
+    <div class="mine" id="mine" aria-live="polite"></div>
   </section>
+
+  <section class="card" aria-labelledby="pick-h">
+    <div class="card-head"><h2 id="pick-h">대학 선택</h2><span class="hint" id="univ-count"></span></div>
+    <input id="uq" type="search" placeholder="대학 이름으로 검색 (예: 중앙, 교대, 의예)" aria-label="대학 검색" autocomplete="off">
+    <div class="univ-list" id="univ-list" role="list"></div>
+  </section>
+
+  <section class="card" id="result" hidden aria-live="polite"></section>
 
   <section class="card">
-    <h2>등급 구간 비교</h2>
+    <h2>9등급제 환산은 이렇게 합니다</h2>
     <div class="table-wrap">
     <table class="grade-map">
-      <thead><tr><th>5등급제</th><th>누적 비율</th><th>9등급제로 보면</th></tr></thead>
+      <thead><tr><th>5등급제</th><th>누적 비율</th><th>9등급제 구간</th><th>대표값</th></tr></thead>
       <tbody>
-        <tr><td>1등급</td><td>상위 10%</td><td>1등급 ~ 2등급</td></tr>
-        <tr><td>2등급</td><td>상위 34%</td><td>2등급 ~ 4등급</td></tr>
-        <tr><td>3등급</td><td>상위 66%</td><td>4등급 ~ 6등급</td></tr>
-        <tr><td>4등급</td><td>상위 90%</td><td>6등급 ~ 8등급</td></tr>
-        <tr><td>5등급</td><td>상위 100%</td><td>8등급 ~ 9등급</td></tr>
+        <tr><td>1등급</td><td>상위 10%</td><td>1 ~ 2등급</td><td>1.6</td></tr>
+        <tr><td>2등급</td><td>상위 34%</td><td>2 ~ 4등급</td><td>3.4</td></tr>
+        <tr><td>3등급</td><td>상위 66%</td><td>4 ~ 6등급</td><td>5.0</td></tr>
+        <tr><td>4등급</td><td>상위 90%</td><td>6 ~ 8등급</td><td>6.6</td></tr>
+        <tr><td>5등급</td><td>상위 100%</td><td>8 ~ 9등급</td><td>8.4</td></tr>
       </tbody>
     </table>
     </div>
-    <p class="hint">9등급제 누적 비율: 1등급 4%, 2등급 11%, 3등급 23%, 4등급 40%, 5등급 60%, 6등급 77%, 7등급 89%, 8등급 96%.</p>
+    <p class="hint">과목마다 5등급 구간의 가운데 백분위를 9등급제(누적 4·11·23·40·60·77·89·96%) 위치로 옮겨 평균 냅니다. 같은 5등급 1등급이라도 9등급제로는 1등급일 수도 2등급일 수도 있어, 대표값과 함께 가능한 범위를 보여 줍니다. 2027학년도 이전 교과전형 입결(9등급제)과 비교할 때 참고하세요.</p>
   </section>
 </main>
 
 <footer class="wrap foot credit">
   <p class="maker">제작 <b>임형택</b>(용산고등학교) · 문의 및 의견 제안 ✉️ <a href="mailto:eq8113@sen.go.kr">eq8113@sen.go.kr</a> · 📷 <a href="https://instagram.com/taek_earth" target="_blank" rel="noopener noreferrer">@taek_earth</a></p>
+  <p>uniON · 2028학년도 대입전형 시행계획 기준 · 대학별 환산점수표가 모집요강에서 공개되면 갱신합니다</p>
   <p class="copy">© 2026 임형택. All rights reserved.</p>
 </footer>
+<script src="susi-data.js"></script>
+<script src="naesin.js"></script>
 </body>
 </html>
