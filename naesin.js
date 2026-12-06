@@ -206,6 +206,7 @@
       const calc = j28 && j28.calc && u.calc ? u.calc[j28.calc] : null;
       const m = has ? (calc ? calcScore(calc, subs) : allM) : null;
       const isG = g.type === "교과";
+      const hasAvg = rows.some(r => r[7] != null);
       const minTxt = j28 ? (j28.min && j28.min.length ? j28.min.join(" / ") : "없음") : null;
       h += `<div class="res-g"><div class="res-h"><b>${esc(g.name)}</b> <span class="ty ty-${esc(g.type)}">${esc(g.type)}</span>
         ${j28 ? `<span class="hint">→ 2028 ${esc(j28.name)}</span>` : `<span class="hint">2028 대응 전형 없음</span>`}</div>
@@ -213,18 +214,18 @@
         ${g.basis ? `<p class="hint">등급 기준: ${esc(g.basis)}</p>` : ""}
         ${m ? `<p class="hint">내 9등급 환산(${calc ? "이 전형 반영 방식" : "전 과목"}): 대표 ${f2(m.mid)}, 판정 범위 ${f2(m.mid - (m.mid - m.lo) / 2)}~${f2(m.mid + (m.hi - m.mid) / 2)}</p>` : ""}
         ${!isG ? `<p class="hint">학생부종합전형은 서류를 정성평가하므로 등급은 참고만 하세요. 판정을 내지 않습니다.</p>` : ""}
-        <div class="table-wrap"><table class="res"><thead><tr><th>모집단위</th><th>인원</th><th>경쟁률</th><th>충원</th><th>50%</th><th>70%</th>${m ? "<th>내 위치</th>" : ""}</tr></thead><tbody>`;
+        <div class="table-wrap"><table class="res"><thead><tr><th>모집단위</th><th>인원</th><th>경쟁률</th><th>충원</th>${hasAvg ? "<th>평균</th>" : ""}<th>50%</th><th>70%</th>${m ? "<th>내 위치</th>" : ""}</tr></thead><tbody>`;
       h += rows.map(r => {
-        const [, unit, seats, comp, fill, g50, g70] = r;
-        const t = isG ? judge(m, g70) : null;
+        const [, unit, seats, comp, fill, g50, g70, avg] = r;
+        const cut = g70 != null ? g70 : avg != null ? avg : null;
+        const t = isG ? judge(m, cut) : null;
         const n = v => v == null ? "-" : v;
         return `<tr><td>${esc(unit)}</td><td class="num" data-l="인원">${n(seats)}</td><td class="num" data-l="경쟁률">${n(comp)}</td><td class="num" data-l="충원">${n(fill)}</td>
-          <td class="num" data-l="50% 컷">${n(g50)}</td><td class="num" data-l="70% 컷"><b>${n(g70)}</b></td>
-          ${m ? `<td class="pos" data-l="내 위치"><div class="posw">${bar(m, g50, g70)}${t ? `<span class="tier ${TIER[t]}">${t}</span>` : ""}</div></td>` : ""}</tr>`;
+          ${hasAvg ? `<td class="num" data-l="평균">${n(avg)}</td>` : ""}<td class="num" data-l="50% 컷">${n(g50)}</td><td class="num" data-l="70% 컷"><b>${n(g70)}</b></td>
+          ${m ? `<td class="pos" data-l="내 위치"><div class="posw">${bar(m, g50, g70 != null ? g70 : avg)}${t ? `<span class="tier ${TIER[t]}">${t}</span>` : ""}</div></td>` : ""}</tr>`;
       }).join("");
       h += `</tbody></table></div></div>`;
     });
-    if (R.notes && R.notes.length) h += `<p class="hint">※ ${R.notes.map(esc).join(" ※ ")}</p>`;
     h += `<p class="hint">2025학년도 결과는 9등급제 학생들의 성적이고, 내 값은 5등급제를 환산한 추정치입니다. 모집단위·전형이 바뀐 곳이 있고, 수능최저 충족 여부가 합격을 크게 가르니 참고용으로만 보세요.</p>`;
     return h;
   }
