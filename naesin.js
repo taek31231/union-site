@@ -190,17 +190,26 @@
       ${g50 != null ? `<i class="gb-cut c50" style="left:${x(g50)}%"></i>` : ""}
       ${g70 != null ? `<i class="gb-cut" style="left:${x(g70)}%"></i>` : ""}</span>`;
   }
+  // 학과 검색: 다시 그리지 않고 행만 숨긴다(다시 그리면 한글 조합 입력이 깨짐)
+  function filterRes() {
+    const q = (S.rq || "").replace(/\s+/g, ""); let any = false;
+    document.querySelectorAll("#result .res-g").forEach(g => {
+      let vis = 0;
+      g.querySelectorAll("tbody tr").forEach(tr => { const ok = !q || tr.dataset.k.indexOf(q) >= 0; tr.hidden = !ok; if (ok) vis++; });
+      g.hidden = !vis; if (vis) any = true;
+    });
+    const em = $("#rq-empty"); if (em) em.hidden = any || !document.querySelector("#result .res-g");
+  }
   function renderResults(u, subs) {
     const R = u.results; if (!R || !R.rows || !R.rows.length) return "";
     const has = subs.some(x => x.gr != null);
     const js = u.jeonhyeong || [];
     const allM = has ? metrics(subs.filter(x => x.gr != null), x => x.cr || 1) : null;
-    const q = (S.rq || "").replace(/\s+/g, "");
     let h = `<h3>${R.year}학년도 수시 결과와 비교</h3>
       <p class="hint">최종등록자 교과 등급 50%·70% 컷(9등급제)입니다. 막대: 옅은 칸은 내 9등급 환산의 가능 범위, 진한 칸은 판정에 쓰는 가운데 범위, 세로선은 70% 컷(점선 50% 컷). 왼쪽일수록 좋은 등급입니다.${R.basis ? ` 등급 기준: ${esc(R.basis)}.` : ""}</p>
-      <input id="rq" type="search" placeholder="학과 이름으로 찾기" value="${esc(S.rq || "")}" aria-label="학과 검색">`;
+      <input id="rq" type="search" placeholder="학과 이름으로 찾기" value="${esc(S.rq || "")}" aria-label="학과 검색"><p class="hint" id="rq-empty" hidden>찾는 학과가 없습니다.</p>`;
     R.jh.forEach((g, gi) => {
-      const rows = R.rows.filter(r => r[0] === gi && (!q || r[1].replace(/\s+/g, "").indexOf(q) >= 0));
+      const rows = R.rows.filter(r => r[0] === gi);
       if (!rows.length) return;
       const j28 = g.jh2028 ? js.find(j => j.name === g.jh2028) : null;
       const calc = j28 && j28.calc && u.calc ? u.calc[j28.calc] : null;
@@ -220,7 +229,7 @@
         const cut = g70 != null ? g70 : avg != null ? avg : null;
         const t = isG ? judge(m, cut) : null;
         const n = v => v == null ? "-" : v;
-        return `<tr><td>${esc(unit)}</td><td class="num" data-l="인원">${n(seats)}</td><td class="num" data-l="경쟁률">${n(comp)}</td><td class="num" data-l="충원">${n(fill)}</td>
+        return `<tr data-k="${esc(String(unit).replace(/\s+/g, ""))}"><td>${esc(unit)}</td><td class="num" data-l="인원">${n(seats)}</td><td class="num" data-l="경쟁률">${n(comp)}</td><td class="num" data-l="충원">${n(fill)}</td>
           ${hasAvg ? `<td class="num" data-l="평균">${n(avg)}</td>` : ""}<td class="num" data-l="50% 컷">${n(g50)}</td><td class="num" data-l="70% 컷"><b>${n(g70)}</b></td>
           ${m ? `<td class="pos" data-l="내 위치"><div class="posw">${bar(m, g50, g70 != null ? g70 : avg)}${t ? `<span class="tier ${TIER[t]}">${t}</span>` : ""}</div></td>` : ""}</tr>`;
       }).join("");
@@ -282,7 +291,7 @@
     h += renderResults(u, subs);
     if (u.todo && u.todo.length) h += `<details class="todo"><summary>아직 확인되지 않은 부분</summary><ul>${u.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>`;
     h += `<p class="hint">2028학년도 시행계획(1차) 기준입니다. 모집요강에서 바뀔 수 있으니 원서 전에 대학 공식 자료로 확인하세요.</p>`;
-    box.innerHTML = h;
+    box.innerHTML = h; filterRes();
   }
 
   function renderAll() {
@@ -324,8 +333,7 @@
     $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("#result").addEventListener("input", e => {
-    if (e.target.id !== "rq") return; S.rq = e.target.value; save();
-    const pos = e.target.selectionStart; renderResult(); const n = $("#rq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+    if (e.target.id !== "rq") return; S.rq = e.target.value; save(); filterRes();
   });
   $("#result").addEventListener("click", e => { if (e.target.id === "toggle-etc") { S.showEtc = !S.showEtc; save(); renderResult(); } });
 
