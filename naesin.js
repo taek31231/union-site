@@ -168,6 +168,67 @@
     if (!a && b) return `<small>정원외</small> ${b}`;
     return String(a);
   }
+
+  /* ---------- 2025 수시 결과 비교 ---------- */
+  const TIER = { 안정: "t1", 적정: "t3", 소신: "t4", 어려움: "t6" };
+  function judge(m, cut) {
+    if (!m || cut == null) return null;
+    const lo = m.mid - (m.mid - m.lo) / 2, hi = m.mid + (m.hi - m.mid) / 2; // 극단 범위의 가운데 절반
+    if (hi <= cut) return "안정";
+    if (m.mid <= cut) return "적정";
+    if (lo <= cut) return "소신";
+    return "어려움";
+  }
+  function bar(m, g50, g70) {
+    const MAX = 6, x = v => Math.max(0, Math.min(100, (v - 1) / (MAX - 1) * 100));
+    if (!m) return "";
+    const lo = m.mid - (m.mid - m.lo) / 2, hi = m.mid + (m.hi - m.mid) / 2;
+    return `<span class="gbar" aria-hidden="true">
+      <i class="gb-full" style="left:${x(m.lo)}%;width:${Math.max(1, x(m.hi) - x(m.lo))}%"></i>
+      <i class="gb-core" style="left:${x(lo)}%;width:${Math.max(1, x(hi) - x(lo))}%"></i>
+      <i class="gb-mid" style="left:${x(m.mid)}%"></i>
+      ${g50 != null ? `<i class="gb-cut c50" style="left:${x(g50)}%"></i>` : ""}
+      ${g70 != null ? `<i class="gb-cut" style="left:${x(g70)}%"></i>` : ""}</span>`;
+  }
+  function renderResults(u, subs) {
+    const R = u.results; if (!R || !R.rows || !R.rows.length) return "";
+    const has = subs.some(x => x.gr != null);
+    const js = u.jeonhyeong || [];
+    const allM = has ? metrics(subs.filter(x => x.gr != null), x => x.cr || 1) : null;
+    const q = (S.rq || "").replace(/\s+/g, "");
+    let h = `<h3>${R.year}학년도 수시 결과와 비교</h3>
+      <p class="hint">최종등록자 교과 등급 50%·70% 컷(9등급제)입니다. 막대: 옅은 칸은 내 9등급 환산의 가능 범위, 진한 칸은 판정에 쓰는 가운데 범위, 세로선은 70% 컷(점선 50% 컷). 왼쪽일수록 좋은 등급입니다.${R.basis ? ` 등급 기준: ${esc(R.basis)}.` : ""}</p>
+      <input id="rq" type="search" placeholder="학과 이름으로 찾기" value="${esc(S.rq || "")}" aria-label="학과 검색">`;
+    R.jh.forEach((g, gi) => {
+      const rows = R.rows.filter(r => r[0] === gi && (!q || r[1].replace(/\s+/g, "").indexOf(q) >= 0));
+      if (!rows.length) return;
+      const j28 = g.jh2028 ? js.find(j => j.name === g.jh2028) : null;
+      const calc = j28 && j28.calc && u.calc ? u.calc[j28.calc] : null;
+      const m = has ? (calc ? calcScore(calc, subs) : allM) : null;
+      const isG = g.type === "교과";
+      const minTxt = j28 ? (j28.min && j28.min.length ? j28.min.join(" / ") : "없음") : null;
+      h += `<div class="res-g"><div class="res-h"><b>${esc(g.name)}</b> <span class="ty ty-${esc(g.type)}">${esc(g.type)}</span>
+        ${j28 ? `<span class="hint">→ 2028 ${esc(j28.name)}</span>` : `<span class="hint">2028 대응 전형 없음</span>`}</div>
+        ${minTxt ? `<p class="res-min"><b>2028 수능최저</b> ${esc(minTxt)}</p>` : ""}
+        ${g.basis ? `<p class="hint">등급 기준: ${esc(g.basis)}</p>` : ""}
+        ${m ? `<p class="hint">내 9등급 환산(${calc ? "이 전형 반영 방식" : "전 과목"}): 대표 ${f2(m.mid)}, 판정 범위 ${f2(m.mid - (m.mid - m.lo) / 2)}~${f2(m.mid + (m.hi - m.mid) / 2)}</p>` : ""}
+        ${!isG ? `<p class="hint">학생부종합전형은 서류를 정성평가하므로 등급은 참고만 하세요. 판정을 내지 않습니다.</p>` : ""}
+        <div class="table-wrap"><table class="res"><thead><tr><th>모집단위</th><th>인원</th><th>경쟁률</th><th>충원</th><th>50%</th><th>70%</th>${m ? "<th>내 위치</th>" : ""}</tr></thead><tbody>`;
+      h += rows.map(r => {
+        const [, unit, seats, comp, fill, g50, g70] = r;
+        const t = isG ? judge(m, g70) : null;
+        const n = v => v == null ? "-" : v;
+        return `<tr><td>${esc(unit)}</td><td class="num" data-l="인원">${n(seats)}</td><td class="num" data-l="경쟁률">${n(comp)}</td><td class="num" data-l="충원">${n(fill)}</td>
+          <td class="num" data-l="50% 컷">${n(g50)}</td><td class="num" data-l="70% 컷"><b>${n(g70)}</b></td>
+          ${m ? `<td class="pos" data-l="내 위치"><div class="posw">${bar(m, g50, g70)}${t ? `<span class="tier ${TIER[t]}">${t}</span>` : ""}</div></td>` : ""}</tr>`;
+      }).join("");
+      h += `</tbody></table></div></div>`;
+    });
+    if (R.notes && R.notes.length) h += `<p class="hint">※ ${R.notes.map(esc).join(" ※ ")}</p>`;
+    h += `<p class="hint">2025학년도 결과는 9등급제 학생들의 성적이고, 내 값은 5등급제를 환산한 추정치입니다. 모집단위·전형이 바뀐 곳이 있고, 수능최저 충족 여부가 합격을 크게 가르니 참고용으로만 보세요.</p>`;
+    return h;
+  }
+
   function renderResult() {
     const box = $("#result"); const u = DATA.find(x => x.id === S.univ);
     if (!u) { box.hidden = true; return; }
@@ -217,6 +278,7 @@
           ${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}</div>`;
       }).join("");
     }
+    h += renderResults(u, subs);
     if (u.todo && u.todo.length) h += `<details class="todo"><summary>아직 확인되지 않은 부분</summary><ul>${u.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>`;
     h += `<p class="hint">2028학년도 시행계획(1차) 기준입니다. 모집요강에서 바뀔 수 있으니 원서 전에 대학 공식 자료로 확인하세요.</p>`;
     box.innerHTML = h;
@@ -259,6 +321,10 @@
   $("#univ-list").addEventListener("click", e => {
     const b = e.target.closest("[data-u]"); if (!b) return; S.univ = b.dataset.u; S.showEtc = false; save(); renderList(); renderResult();
     $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#result").addEventListener("input", e => {
+    if (e.target.id !== "rq") return; S.rq = e.target.value; save();
+    const pos = e.target.selectionStart; renderResult(); const n = $("#rq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
   });
   $("#result").addEventListener("click", e => { if (e.target.id === "toggle-etc") { S.showEtc = !S.showEtc; save(); renderResult(); } });
 
