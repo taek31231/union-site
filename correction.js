@@ -74,7 +74,7 @@
   // 학평 백분위가 있으면 반드시 백분위로 계산한다(그 시험 안에서의 실제 위치).
   // 학평 표준점수는 재학생만으로 낸 점수이고 시험마다 분포가 달라 수능 대응표로 바꾸면 어긋나므로,
   // 백분위가 없을 때만 대신 쓴다(추정 표시).
-  function projectScore(s, kind, choice, C) {
+  function projectScore(s, kind, choice, C, year) {
     if (!s) return null;
     let z, fromPct, viaStd = false;
     if (isNum(s.pct)) {
@@ -91,25 +91,28 @@
       const pp = Math.min(Math.max((ncdf(z) * 100 - drop) / C.schoolTakeRate, 0.25), 99.75);
       z = inv(pp / 100);
     }
+    // 고1·고2: 평균 위 성적은 수능까지 평균 쪽으로 회귀한다고 보고 z를 줄인다
+    const r = C.regression && year && C.regression[year];
+    if (r && r < 1 && z > 0) z *= r;
     const q = toCsat(z, C) * 100;
     const out = Math.round(q * 10) / 10;
     return { pct: out, std: Math.round(interp(C.pctToStd[kind], q)), grade: gradeOf(q, C.gradeCut),
       drop: Math.round((fromPct - out) * 10) / 10, fromStd: isNum(s.std) ? Number(s.std) : null, fromPct, viaStd };
   }
 
-  function projectPct(pct, kind, choice, C) { return projectScore({ pct }, kind, choice, C); }
+  function projectPct(pct, kind, choice, C, year) { return projectScore({ pct }, kind, choice, C, year); }
 
   // 학평 성적 → 엔진이 쓰는 수능 성적 형식
   function project(mock, C) {
     const k = mock.korean || {}, m = mock.math || {};
     const wrap = (src, r) => (r ? { choice: src.choice, std: r.std, pct: r.pct, grade: r.grade, fromStd: r.fromStd, fromPct: r.fromPct, viaStd: r.viaStd, drop: r.drop } : { choice: src.choice });
     const inq = (mock.inquiry || []).map((s) => {
-      const r = projectScore(s, "inquiry", s.choice || s.area, C);
+      const r = projectScore(s, "inquiry", s.choice || s.area, C, mock.year);
       return r ? Object.assign(wrap(s, r), { subject: s.subject, area: s.area }) : null;
     }).filter(Boolean);
     return {
-      korean: wrap(k, projectScore(k, "korean", k.choice, C)),
-      math: wrap(m, projectScore(m, "math", m.choice, C)),
+      korean: wrap(k, projectScore(k, "korean", k.choice, C, mock.year)),
+      math: wrap(m, projectScore(m, "math", m.choice, C, mock.year)),
       english: { grade: mock.english && mock.english.grade },
       history: { grade: mock.history && mock.history.grade },
       inquiry: inq,
