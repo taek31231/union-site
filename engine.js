@@ -676,6 +676,7 @@
     return wsum ? { U: usum / wsum, detail } : null;
   }
 
+  const lineBonus = (ctx) => (ctx && ctx.mode === "mock" ? 0 : 0.62);
   function verdict(student, unit, univ, ctx) {
     const cuts = unit && unit.ct;
     if (unit && unit.nb && ctx && ctx.tables) {
@@ -690,7 +691,7 @@
       // 대학 공개 입결(70% 컷)이 있으면 누백 예상선과 반씩 섞는다(로짓 평균)
       const ipv = ipVerdict(unit, univ, ctx, off, mine.score);
       if (!nbv || !ipv) return nbv;
-      const L = 0.5 * Math.log(nbv.prob / (1 - nbv.prob)) + 0.5 * (ipv.U + 0.62);
+      const L = 0.5 * Math.log(nbv.prob / (1 - nbv.prob)) + 0.5 * (ipv.U + lineBonus(ctx));
       const prob = 1 / (1 + Math.exp(-L));
       return { prob, tier: TIERS.find((t) => prob >= t.min).name, M: mine.score, detail: nbv.detail.concat(ipv.detail) };
     }
@@ -743,8 +744,8 @@
     }
     if (!wsum) return null;
     const U = usum / wsum;
-    // 합격선 학생과 환산점수가 같으면 적정(약 65%)
-    const prob = 1 / (1 + Math.exp(-(U + 0.62)));
+    // 합격선 학생과 환산점수가 같으면 적정(약 65%). 1·2학년 모의지원은 1~2년 뒤 예측이라 이 가산을 빼고 50%(소신)로 본다
+    const prob = 1 / (1 + Math.exp(-(U + lineBonus(ctx))));
     const tier = TIERS.find((t) => prob >= t.min).name;
     return { prob, tier, M, detail };
   }
