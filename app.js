@@ -7,7 +7,10 @@
   const $ = (s) => document.querySelector(s);
   const PAGE = 100;
   const MODE = document.body.dataset.mode === "mock" ? "mock" : "jungsi";
-  const VCTX = { exam: D.exam, tables: D.correction.pctToStd, mode: MODE }; // 대학별 판정용
+  // 대학별 판정용: 정시는 2027 수능 실제 영역별 표·영어 등급 비율, 모의지원은 두 영역 평균 표·5개년 평균 영어 비율
+  const VCTX = MODE === "mock"
+    ? { exam: D.exam, tables: D.correction.pctToStd, engCum: D.correction.engCum && D.correction.engCum.avg5, mode: MODE }
+    : { exam: D.exam, tables: D.correction.csat2027 || D.correction.pctToStd, engCum: D.correction.engCum && D.correction.engCum["2027"], mode: MODE };
   const K = (name) => (MODE === "mock" ? `union.mock.${name}` : `union.${name}`);
   // 1·2학년 희망 계열 → 2027 규칙에 맞춘 가정 선택과목
   const MED_CATS = new Set(["med", "dent", "kmed", "pharm", "vet"]);
@@ -376,11 +379,11 @@
   writeForm(saved);
   initFilters();
   bind();
-  if (D.exam.provisional) {
-    $("#notice").textContent = MODE === "mock"
-      ? "학평 성적을 N수생이 들어오는 실제 수능 기준으로 보정해 계산합니다. 대학별 반영 비율은 2028학년도 요강이 나오기 전이라 2027학년도 기준이며, 선택과목 조건은 적용하지 않습니다."
-      : "수능 성적 발표 전이라 표준점수 최고점과 탐구 변환표준점수는 임시값을 씁니다. 판정은 지난 입시 합격선을 각 대학 환산 방식으로 계산해 내 환산점수와 비교한 참고용입니다.";
-  }
+  $("#notice").textContent = MODE === "mock"
+    ? "학평 성적을 N수생이 들어오는 실제 수능 기준으로 보정해 계산합니다. 대학별 반영 비율은 2028학년도 요강이 나오기 전이라 2027학년도 기준이며, 선택과목 조건은 적용하지 않습니다."
+    : D.exam.provisional
+      ? "수능 성적 발표 전이라 표준점수 최고점과 탐구 변환표준점수는 임시값을 씁니다. 판정은 지난 입시 합격선을 각 대학 환산 방식으로 계산해 내 환산점수와 비교한 참고용입니다."
+      : "2027학년도 수능 채점 결과(표준점수 최고점·도수분포·영어 등급 비율)를 반영했습니다. 탐구 변환표준점수는 대학 발표 전이라 백분위로 추정합니다. 판정은 지난 입시 합격선을 각 대학 환산 방식으로 계산해 내 환산점수와 비교한 참고용입니다.";
   if (hasScores(student)) $("#scorePanel").hidden = false;
   renderPicks();
   render();

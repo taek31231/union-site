@@ -165,7 +165,7 @@
       if (basis === "pct") { raw = num(s.pct); max = 100; }
       else if (basis === "conv" && exam.convTable && num(s.pct) !== null) {
         // 변환표준점수는 백분위로 정해지므로 백분위→표준점수 대응표로 추정(과목 간 표준점수 차이 제거)
-        raw = lerpTable(exam.convTable, s.pct); max = maxStd(exam, "inquiry", s.subject);
+        raw = lerpTable(exam.convTable, s.pct); max = lerpTable(exam.convTable, 100); // 변환표준점수는 과목 간 최고점이 같다
         flags.add("탐구 변환표준점수는 백분위로 추정");
       } else {
         raw = num(s.std); max = maxStd(exam, "inquiry", s.subject);
@@ -403,9 +403,14 @@
     const m = exam.maxStd || {}, iq = m.inquiryDefault || 70;
     const base = { korean: { choice: "언매", std: m.korean || 140, pct: 100, grade: 1 },
       math: { choice: "미적", std: m.math || 140, pct: 100, grade: 1 }, english: { grade: 1 }, history: { grade: 1 } };
+    // 과목별 최고점이 공개되면 영역마다 최고점이 가장 높은 두 과목으로
+    const top2 = (area, def) => {
+      const list = ((exam.inquiry || {})[area] || def).map((subject) => ({ subject, area, std: (m.inquiry && m.inquiry[subject]) || iq, pct: 100, grade: 1 }));
+      return list.sort((a, b) => b.std - a.std).slice(0, 2);
+    };
     return [
-      Object.assign({}, base, { inquiry: [{ subject: "물리학Ⅱ", area: "과탐", std: iq, pct: 100, grade: 1 }, { subject: "화학Ⅱ", area: "과탐", std: iq, pct: 100, grade: 1 }] }),
-      Object.assign({}, base, { math: { choice: "확통", std: m.math || 140, pct: 100, grade: 1 }, inquiry: [{ subject: "생활과 윤리", area: "사탐", std: iq, pct: 100, grade: 1 }, { subject: "사회·문화", area: "사탐", std: iq, pct: 100, grade: 1 }] }),
+      Object.assign({}, base, { inquiry: top2("과탐", ["물리학Ⅱ", "화학Ⅱ"]) }),
+      Object.assign({}, base, { math: { choice: "확통", std: m.math || 140, pct: 100, grade: 1 }, inquiry: top2("사탐", ["생활과 윤리", "사회·문화"]) }),
     ];
   }
 
@@ -483,14 +488,14 @@
   }
 
   const STEP = 4;
-  // 영어 등급 누적 비율(상위 %, 평가원 2023~2026 평균)과 영어·국수탐 종합 위치의 상관(가정)
-  const ENG_CUM = [5.5, 22.3, 45.7, 66.8, 80.3, 88.9, 94.6, 98.6];
+  // 영어 등급 누적 비율(상위 %)과 영어·국수탐 종합 위치의 상관(가정). ctx.engCum이 있으면 그 값(정시: 2027 수능 실제, 모의지원: 5개년 평균)
+  const ENG_CUM = [6.31, 23.93, 48.11, 68.93, 81.59, 89.49, 94.91, 98.72];
   const ENG_RHO = 0.75, AREA_K = 0.954;
   // 국·수·탐 평균 백분위 p인 학생의 영어 등급 확률 [1등급, 2등급, ...]
-  function engProbs(p) {
+  function engProbs(p, ctx) {
     const zc = ninv(Math.min(Math.max(p, 0.01), 99.99) / 100) / AREA_K;
     const mu = ENG_RHO * zc, sd = Math.sqrt(1 - ENG_RHO * ENG_RHO);
-    const cuts = ENG_CUM.map((c) => ninv(1 - c / 100)); // 각 등급 아래 경계(z)
+    const cuts = ((ctx && ctx.engCum) || ENG_CUM).map((c) => ninv(1 - c / 100)); // 각 등급 아래 경계(z)
     const pr = [];
     let upper = 1;
     for (let g = 0; g < 9; g++) {
@@ -502,7 +507,7 @@
   const repCache = new Map();
   // 합격선 학생의 환산점수: 영어 등급을 하나로 정하지 않고 등급 확률로 가중 평균
   function expScore(unit, univ, p, nat, ctx, off) {
-    const pr = engProbs(p);
+    const pr = engProbs(p, ctx);
     let sum = 0, w = 0;
     for (let g = 0; g < pr.length; g++) {
       if (pr[g] < 0.005) continue;
@@ -603,7 +608,7 @@
       let r;
       if (num(pr.e) === null) {
         // 영어 등급이 공개되지 않은 경우(고려대 등): 그 수준 학생의 영어 등급 확률로 기댓값
-        const probs = engProbs(pAvg); let sum = 0, w = 0, bad = false;
+        const probs = engProbs(pAvg, ctx); let sum = 0, w = 0, bad = false;
         probs.forEach((q, g) => { if (q < 0.005 || bad) return; const x = compute(unit, univ, profileStudent(Object.assign({}, pr, { e: g + 1 }), !!unit.nat, ctx, off), ctx.exam); if (x.score === null) bad = true; else { sum += q * x.score; w += q; } });
         r = { score: bad || !w ? null : sum / w };
       } else {
